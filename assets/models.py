@@ -15,7 +15,6 @@ ALLOWED_EXTENSIONS = IMAGE_EXTENSIONS | VIDEO_EXTENSIONS
 
 
 def find_ffmpeg():
-    """Prefer system ffmpeg (present on PythonAnywhere); fall back to bundled."""
     system = shutil.which('ffmpeg')
     if system:
         return system
@@ -32,6 +31,7 @@ def media_upload_path(instance, filename):
 class MediaAsset(models.Model):
     file = models.FileField(upload_to=media_upload_path)
     alt_text = models.CharField(max_length=255, blank=True)
+    category = models.CharField(max_length=50, blank=True)
 
     media_type = models.CharField(max_length=10, blank=True)
     width = models.IntegerField(null=True, blank=True)
@@ -145,6 +145,8 @@ class BulkUpload(models.Model):
         help_text="A .zip containing images, gifs and/or videos. Subfolders are fine."
     )
     notes = models.CharField(max_length=255, blank=True)
+    category = models.CharField(max_length=50, blank=True,
+                                help_text="Applied to every file in this zip, e.g. 'gallery'.")
 
     files_processed = models.IntegerField(default=0)
     files_failed = models.IntegerField(default=0)
@@ -182,7 +184,7 @@ class BulkUpload(models.Model):
                 try:
                     file_data = zf.read(info)
                     filename = os.path.basename(info.filename)
-                    asset = MediaAsset()
+                    asset = MediaAsset(category=self.category)
                     asset.file.save(filename, ContentFile(file_data), save=True)
                     processed += 1
                     total_original += asset.original_size or 0

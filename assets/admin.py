@@ -4,9 +4,8 @@ from .models import MediaAsset, BulkUpload
 
 @admin.register(MediaAsset)
 class MediaAssetAdmin(admin.ModelAdmin):
-    list_display = ('id', 'alt_text', 'media_type', 'width', 'height',
-                    'savings', 'created_at')
-    list_filter = ('media_type',)
+    list_display = ('id', 'alt_text', 'category', 'media_type', 'savings', 'created_at')
+    list_filter = ('category', 'media_type')
     readonly_fields = ('media_type', 'width', 'height', 'original_size',
                        'compressed_size', 'created_at')
 
@@ -21,7 +20,7 @@ class MediaAssetAdmin(admin.ModelAdmin):
 
 @admin.register(BulkUpload)
 class BulkUploadAdmin(admin.ModelAdmin):
-    list_display = ('id', 'notes', 'files_processed', 'files_failed',
+    list_display = ('id', 'notes', 'category', 'files_processed', 'files_failed',
                     'total_savings', 'created_at')
     readonly_fields = ('files_processed', 'files_failed',
                        'total_original_kb', 'total_compressed_kb', 'created_at')

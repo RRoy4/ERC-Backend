@@ -11,6 +11,9 @@ class MediaAssetListView(generics.ListAPIView):
         media_type = self.request.query_params.get('type')
         if media_type in ('image', 'video'):
             qs = qs.filter(media_type=media_type)
+        category = self.request.query_params.get('category')
+        if category:
+            qs = qs.filter(category=category)
         return qs
 
 

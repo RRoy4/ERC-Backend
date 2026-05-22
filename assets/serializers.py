@@ -7,7 +7,7 @@ class MediaAssetSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = MediaAsset
-        fields = ['id', 'url', 'media_type', 'width', 'height',
+        fields = ['id', 'url', 'media_type', 'category', 'width', 'height',
                   'alt_text', 'created_at']
 
     def get_url(self, obj):
