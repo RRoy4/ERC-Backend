@@ -3,11 +3,10 @@ from django.core.files.base import ContentFile
 from django.conf import settings
 from PIL import Image
 import os
+import shutil
 import subprocess
 import zipfile
-import imageio_ffmpeg
 
-FFMPEG_EXE = imageio_ffmpeg.get_ffmpeg_exe()
 MAX_WIDTH = 2000
 
 IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.webp', '.bmp'}
@@ -15,8 +14,16 @@ VIDEO_EXTENSIONS = {'.gif', '.mp4', '.mov', '.webm', '.avi', '.mkv'}
 ALLOWED_EXTENSIONS = IMAGE_EXTENSIONS | VIDEO_EXTENSIONS
 
 
+def find_ffmpeg():
+    """Prefer system ffmpeg (present on PythonAnywhere); fall back to bundled."""
+    system = shutil.which('ffmpeg')
+    if system:
+        return system
+    import imageio_ffmpeg
+    return imageio_ffmpeg.get_ffmpeg_exe()
+
+
 def media_upload_path(instance, filename):
-    """Route uploads into images/ or videos/ based on extension."""
     ext = os.path.splitext(filename)[1].lower()
     folder = 'videos' if ext in VIDEO_EXTENSIONS else 'images'
     return f'{folder}/{filename}'
@@ -26,7 +33,7 @@ class MediaAsset(models.Model):
     file = models.FileField(upload_to=media_upload_path)
     alt_text = models.CharField(max_length=255, blank=True)
 
-    media_type = models.CharField(max_length=10, blank=True)  
+    media_type = models.CharField(max_length=10, blank=True)
     width = models.IntegerField(null=True, blank=True)
     height = models.IntegerField(null=True, blank=True)
     original_size = models.IntegerField(null=True, blank=True)
@@ -38,7 +45,7 @@ class MediaAsset(models.Model):
 
     @property
     def url(self):
-        return self.file.url   
+        return self.file.url
 
     def save(self, *args, **kwargs):
         is_new = self.pk is None
@@ -97,11 +104,11 @@ class MediaAsset(models.Model):
 
         final_name = os.path.splitext(self.file.name)[0] + '.mp4'
         final_path = os.path.join(settings.MEDIA_ROOT, final_name)
-        temp_path = final_path + '.tmp.mp4'   
+        temp_path = final_path + '.tmp.mp4'
 
         result = subprocess.run(
             [
-                FFMPEG_EXE,
+                find_ffmpeg(),
                 '-i', src_path,
                 '-movflags', 'faststart',
                 '-pix_fmt', 'yuv420p',
@@ -137,8 +144,7 @@ class BulkUpload(models.Model):
         upload_to='uploads/zips/',
         help_text="A .zip containing images, gifs and/or videos. Subfolders are fine."
     )
-    notes = models.CharField(max_length=255, blank=True,
-                             help_text="Optional label, e.g. 'Team photos 2025'.")
+    notes = models.CharField(max_length=255, blank=True)
 
     files_processed = models.IntegerField(default=0)
     files_failed = models.IntegerField(default=0)
@@ -150,8 +156,7 @@ class BulkUpload(models.Model):
         verbose_name = "Bulk Upload"
 
     def __str__(self):
-        label = self.notes or f"Bulk upload {self.id}"
-        return f"{label} ({self.files_processed} files)"
+        return f"{self.notes or f'Bulk upload {self.id}'} ({self.files_processed} files)"
 
     def save(self, *args, **kwargs):
         is_new = self.pk is None
